@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Addressables/Addressables.csproj" />
+  <Project Path="Downloader/Downloader.csproj" />
+  <Project Path="LuaExtractor/LuaExtractor.csproj" />
+  <Project Path="LuaParser/LuaParser.csproj" />
+</Solution>
