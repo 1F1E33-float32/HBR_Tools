@@ -1,6 +1,7 @@
 <Solution>
-  <Project Path="Addressables/Addressables.csproj" />
-  <Project Path="Downloader/Downloader.csproj" />
-  <Project Path="LuaExtractor/LuaExtractor.csproj" />
-  <Project Path="LuaParser/LuaParser.csproj" />
+  <Project Path="HBR_Tools.Addressables/HBR_Tools.Addressables.csproj" />
+  <Project Path="HBR_Tools.Cli/HBR_Tools.Cli.csproj" />
+  <Project Path="HBR_Tools.Downloader/HBR_Tools.Downloader.csproj" />
+  <Project Path="HBR_Tools.LuaExtractor/HBR_Tools.LuaExtractor.csproj" />
+  <Project Path="HBR_Tools.LuaParser/HBR_Tools.LuaParser.csproj" />
 </Solution>
