@@ -5,7 +5,7 @@ using System.Reflection;
 
 namespace HBR_Tools.Downloader;
 
-internal sealed class CatalogDumpContractResolver : DefaultContractResolver
+public sealed class CatalogDumpContractResolver : DefaultContractResolver
 {
     protected override IList<JsonProperty> CreateProperties(Type type, MemberSerialization memberSerialization)
     {

@@ -13,6 +13,8 @@ public sealed class CommandLineOptions
 
     public IReadOnlyList<string> Arguments { get; }
 
+    public IReadOnlyDictionary<string, string> Values => _values;
+
     public bool ShowHelp { get; }
 
     public static CommandLineOptions Parse(string[] args)

@@ -1,9 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <OutputType>Exe</OutputType>
     <TargetFramework>net6.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HBR_Tools.Addressables\HBR_Tools.Addressables.csproj" />
+    <ProjectReference Include="..\HBR_Tools.Downloader\HBR_Tools.Downloader.csproj" />
+    <ProjectReference Include="..\HBR_Tools.LuaExtractor\HBR_Tools.LuaExtractor.csproj" />
+    <ProjectReference Include="..\HBR_Tools.LuaParser\HBR_Tools.LuaParser.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
 
 </Project>

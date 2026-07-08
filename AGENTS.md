@@ -25,9 +25,10 @@ After code changes, run checks in this order:
 
 1. `dotnet build HBR_Tools.slnx`
 2. Run affected CLI help commands when changing entry points:
-   - `dotnet run --project HBR_Tools.Downloader/HBR_Tools.Downloader.csproj -- --help`
-   - `dotnet run --project HBR_Tools.LuaExtractor/HBR_Tools.LuaExtractor.csproj -- --help`
-   - `dotnet run --project HBR_Tools.LuaParser/HBR_Tools.LuaParser.csproj -- --help`
+   - `dotnet run --project HBR_Tools.Cli/HBR_Tools.Cli.csproj -- --help`
+   - `dotnet run --project HBR_Tools.Cli/HBR_Tools.Cli.csproj -- downloader --help`
+   - `dotnet run --project HBR_Tools.Cli/HBR_Tools.Cli.csproj -- lua-extractor --help`
+   - `dotnet run --project HBR_Tools.Cli/HBR_Tools.Cli.csproj -- lua-parser --help`
 3. If tests are added later, run the relevant test project and then the full test suite.
 4. If a parser, decryptor, downloader, or file traversal path changes, verify the specific workflow with a minimal local sample when one is available.
 
@@ -58,14 +59,14 @@ HBR_Tools.Addressables/
 Keep dependencies one-way:
 
 ```text
-HBR_Tools.Downloader -> HBR_Tools.Addressables, HBR_Tools.Cli
-HBR_Tools.LuaExtractor -> HBR_Tools.Cli
-HBR_Tools.LuaParser -> HBR_Tools.Cli
+HBR_Tools.Cli -> HBR_Tools.Addressables, HBR_Tools.Downloader, HBR_Tools.LuaExtractor, HBR_Tools.LuaParser
+HBR_Tools.Downloader -> HBR_Tools.Addressables
+HBR_Tools.LuaExtractor -> external packages only
+HBR_Tools.LuaParser -> standard library only
 HBR_Tools.Addressables -> external packages only
-HBR_Tools.Cli -> standard library only
 ```
 
-Do not introduce project reference cycles. Shared CLI-only parsing belongs in `HBR_Tools.Cli`; Addressables catalog and Unity compatibility logic belongs in `HBR_Tools.Addressables`.
+Do not introduce project reference cycles. `HBR_Tools.Cli` is the only executable entry point and dispatches to module libraries. Module projects must not reference `HBR_Tools.Cli`; Addressables catalog and Unity compatibility logic belongs in `HBR_Tools.Addressables`.
 
 ### 2.3 Dependency Admission
 
@@ -103,7 +104,7 @@ Do not introduce project reference cycles. Shared CLI-only parsing belongs in `H
 ### 3.3 Error Handling
 
 - Library code should throw meaningful exceptions for invalid caller state or corrupted required data.
-- CLI `Program` classes are responsible for user-facing messages and exit codes.
+- The `HBR_Tools.Cli` `Program` class is responsible for user-facing messages and exit codes.
 - Do not let one failed resource item abort a whole batch when the result model can record per-item failures.
 - Avoid `catch (Exception)` unless the code records context and continues intentionally.
 - Do not swallow cancellation. `OperationCanceledException` should propagate unless the caller is explicitly translating it.
@@ -125,7 +126,7 @@ Do not introduce project reference cycles. Shared CLI-only parsing belongs in `H
 
 ### 4.1 Shared Parser
 
-CLI argument parsing belongs in `HBR_Tools.Cli`. Do not reimplement ad hoc `args` parsing in each `Program.cs` if the behavior can be shared.
+CLI argument parsing, module dispatch, usage text, default input/output paths, and console summaries belong in `HBR_Tools.Cli`. Module libraries must not define `Program.cs`, `*Command.cs`, or hard-coded CLI defaults.
 
 Supported option style:
 
@@ -143,9 +144,10 @@ Position arguments may remain for backward compatibility, but new usage text sho
 Current canonical forms:
 
 ```text
-HBR_Tools.Downloader --resource-dir <directory> [--filter <resource-path-regex>]
-HBR_Tools.LuaExtractor --input <bundle-directory> --output <directory>
-HBR_Tools.LuaParser --input <lua-file-or-directory> --output <json-file>
+HBR_Tools.Cli <mod> [module-options]
+HBR_Tools.Cli downloader --resource-dir <directory> [--filter <resource-path-regex>]
+HBR_Tools.Cli lua-extractor --input <bundle-directory> --output <directory>
+HBR_Tools.Cli lua-parser --input <lua-file-or-directory> --output <json-file>
 ```
 
 Guidelines:
@@ -156,22 +158,25 @@ Guidelines:
 - `--help` returns success and prints usage.
 - Invalid arguments print usage and return a non-zero code where `Main` returns `int`.
 - Console summary lines should remain machine-readable: `key: value`.
+- The first positional argument to `HBR_Tools.Cli` is always the module name. The remaining arguments are parsed as module-specific options.
 
 ### 4.3 Program Class Boundaries
 
-`Program.cs` may:
+The `HBR_Tools.Cli` `Program.cs` may:
 
 - Parse CLI options.
 - Build option models.
 - Call the domain service.
 - Print summaries and return exit codes.
 
-`Program.cs` should not:
+The `HBR_Tools.Cli` `Program.cs` should not:
 
 - Contain catalog parsing algorithms.
 - Contain Lua tokenization or dialogue analysis logic.
 - Contain bundle extraction/decryption internals.
 - Duplicate path filtering logic owned by a service.
+
+Module library projects should expose reusable services, models, and interfaces only. They should not print usage, parse command-line arguments, or own default file system paths.
 
 ---
 
@@ -210,7 +215,7 @@ Rules:
 
 Responsibilities:
 
-- Shared command-line parsing and small CLI-only helpers.
+- Module dispatch, command-line parsing, default paths, usage text, console summaries, and small CLI-only helpers.
 - No dependency on domain projects.
 
 Rules:
@@ -352,7 +357,7 @@ Test priorities:
 2. Add or update model types under `Models/`.
 3. Add interfaces under `Interfaces/` only when there is a real substitution point.
 4. Implement domain logic in a service class, not in `Program.cs`.
-5. Add CLI options through `HBR_Tools.Cli` if the behavior is shared.
+5. Add CLI options, defaults, usage text, and output summaries through `HBR_Tools.Cli`.
 6. Update usage text.
 7. Preserve old positional arguments when practical.
 8. Add validation for user paths, size/count inputs, and cancellation.
@@ -395,6 +400,7 @@ Before committing or handing off:
 - [ ] No `Inferences` directory or namespace is reintroduced.
 - [ ] New models keep the `M` prefix.
 - [ ] Shared CLI parsing stays in `HBR_Tools.Cli`.
+- [ ] Module libraries contain no `Program.cs`, `*Command.cs`, or hard-coded CLI default paths.
 - [ ] No project reference cycle is introduced.
 - [ ] New dependencies are justified and scoped.
 - [ ] Path writes are rooted, normalized, and traversal-safe.
